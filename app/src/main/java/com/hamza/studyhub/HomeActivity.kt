@@ -158,6 +158,10 @@ class HomeActivity : AppCompatActivity() {
         }, gap(6))
 
         section(content, R.string.today_parent)
+        content.addView(HamzaUi.secondaryButton(this, "SmartEdu Family Hub").apply {
+            tag = "family_hub"
+            setOnClickListener { startActivity(Intent(this@HomeActivity, com.hamza.studyhub.family.FamilyActivity::class.java)) }
+        }, gap(6))
         content.addView(action(R.string.today_whatsapp) { startActivity(Intent(this, ManualHomeworkImportActivity::class.java)) }, gap(6))
         content.addView(action(R.string.today_sources) { startActivity(Intent(this, SourceHubActivity::class.java)) }, gap(6))
         content.addView(action(R.string.today_update) { AppUpdateManager.check(this, silentIfCurrent = false) }, gap(6))
