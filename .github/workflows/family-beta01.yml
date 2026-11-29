@@ -7,11 +7,13 @@ on:
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'gradle.properties'
+      - '.github/workflows/family-beta01.yml'
   pull_request:
     branches: ['feature/today-school-hub-20261122']
     paths:
       - 'app/src/main/java/com/hamza/studyhub/family/**'
       - 'app/src/test/java/com/hamza/studyhub/family/**'
+      - '.github/workflows/family-beta01.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,7 +43,19 @@ jobs:
         run: |
           sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK missing}}"
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
-          "$sdk/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-37"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -s "$sdk/platforms/android-37/android.jar" ]; then
+            if [ ! -s "$sdk/platforms/android-37.0/android.jar" ]; then
+              "$manager" --channel=0 --install "platforms;android-37.0" || "$manager" --channel=3 --install "platforms;android-37.0"
+            fi
+            test -s "$sdk/platforms/android-37.0/android.jar"
+            if [ ! -e "$sdk/platforms/android-37" ]; then
+              ln -s android-37.0 "$sdk/platforms/android-37"
+            fi
+          fi
+          test -s "$sdk/platforms/android-37/android.jar"
+          "$manager" --install "platform-tools" "build-tools;36.0.0"
+          ls -ld "$sdk/platforms/android-37"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.5.0'
