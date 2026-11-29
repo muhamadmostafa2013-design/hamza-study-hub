@@ -4,9 +4,11 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class FamilyCodecTest {
     @Test fun schoolRecordsV3RoundTrip() {
         val state=FamilyState().addChild("A","5","a").saveRecord(SchoolRecord("r","a",RecordKind.FEE,"Term",LocalDate.of(2026,11,29),100050,0,RecordStatus.DUE))
