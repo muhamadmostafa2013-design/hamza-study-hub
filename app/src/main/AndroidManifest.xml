@@ -35,6 +35,7 @@
         <service android:name=".certificates.IsolatedPdfRenderer" android:exported="false" android:isolatedProcess="true" />
         <activity android:name=".certificates.CertificatesActivity" android:exported="false" />
         <activity android:name=".HomeActivity" android:exported="false" />
+        <activity android:name=".family.FamilyActivity" android:exported="false" />
         <activity android:name=".StudyPlanActivity" android:exported="false" />
         <activity android:name=".SchoolBagActivity" android:exported="false" />
         <activity android:name=".SourceHubActivity" android:exported="false" />

@@ -1,0 +1,88 @@
+name: Family Hub Beta 01 - debug validation
+on:
+  push:
+    branches: ['feature/family-hub-beta01']
+    paths:
+      - 'app/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/family-beta01.yml'
+  pull_request:
+    branches: ['feature/today-school-hub-20261122']
+    paths:
+      - 'app/src/main/java/com/hamza/studyhub/family/**'
+      - 'app/src/test/java/com/hamza/studyhub/family/**'
+      - '.github/workflows/family-beta01.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: family-beta-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+      - name: Verify family overlay and build configuration
+        shell: bash
+        run: |
+          test -f app/src/main/java/com/hamza/studyhub/family/FamilyActivity.kt
+          test -f app/src/main/java/com/hamza/studyhub/family/SchoolRecords.kt
+          grep -q 'family.FamilyActivity' app/src/main/AndroidManifest.xml
+          grep -q 'family_hub' app/src/main/java/com/hamza/studyhub/HomeActivity.kt
+          grep -Eq 'compileSdk = 37' app/build.gradle.kts
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install matching Android SDK
+        shell: bash
+        run: |
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK missing}}"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -s "$sdk/platforms/android-37/android.jar" ]; then
+            if [ ! -s "$sdk/platforms/android-37.0/android.jar" ]; then
+              "$manager" --channel=0 --install "platforms;android-37.0" || "$manager" --channel=3 --install "platforms;android-37.0"
+            fi
+            test -s "$sdk/platforms/android-37.0/android.jar"
+            if [ ! -e "$sdk/platforms/android-37" ]; then
+              ln -s android-37.0 "$sdk/platforms/android-37"
+            fi
+          fi
+          test -s "$sdk/platforms/android-37/android.jar"
+          "$manager" --install "platform-tools" "build-tools;36.0.0"
+          ls -ld "$sdk/platforms/android-37"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+      - name: Unit tests, lint and debug APK
+        env:
+          VERSION_NAME: 0.10.0-beta01
+        run: gradle --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --stacktrace
+      - name: Verify APK exists and record checksum
+        run: |
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          cd app/build/outputs/apk/debug
+          sha256sum app-debug.apk > SHA256SUMS.txt
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-beta01-reports
+          path: |
+            app/build/reports/tests/
+            app/build/reports/lint-results-debug.html
+          if-no-files-found: warn
+      - name: Upload verified build output
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-beta01-debug
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/debug/SHA256SUMS.txt
+          if-no-files-found: error
